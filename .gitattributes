@@ -1,2 +1,4 @@
 # install.sh runs on macOS through curl | bash: always LF
 *.sh text eol=lf
+# Keep the Windows bootstrap identical to the signed release bundle.
+install.ps1 -text

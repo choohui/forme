@@ -1,52 +1,57 @@
 # orchestrate
 
-<!-- 배포 저장소의 README (PLAN_D-O D-O.47). 원본은 소스 저장소의 scripts/release/repo/README.md이고,
-     scripts/release.ps1 -Repo <주인>/<저장소>가 저장소 이름 자리를 채워 배포 저장소용 폴더에 복사한다. -->
-
 오늘 · 캘린더 · 할 일 · 가계부 · 읽을 것을 한 화면에 모은 개인 사이트다. 강의와 논문을 읽는 Javis가 함께 들어 있다. 프로그램은 내 PC 안(127.0.0.1)에서만 돌고, 자료는 설치 폴더 밖으로 나가지 않는다.
 
 ## 필요한 것
 
 | 무엇 | 비고 |
 |---|---|
-| Windows 10(1809 이상) 또는 11, 64비트, 또는 macOS 13(Ventura) 이상 | Mac은 아래 "macOS에서 설치" |
+| Windows 10(1809 이상) 또는 11, 64비트 | Mac에서는 아래의 이전 공개판을 사용한다 |
 | 디스크 약 2 GB | Javis 받아쓰기 모델을 받으면 더 |
 | 인터넷 | 설치할 때 Node 패키지와 Python 도구를 받는다 |
-| Node.js 24, uv | 없으면 설치가 winget(Mac은 Homebrew)으로 받을지 묻는다 |
+| Node.js 24 | [Node.js](https://nodejs.org/)를 설치하고 PowerShell을 새로 연다 |
 
-## 설치
+## Windows에서 새로 설치
 
-PowerShell을 열고(시작 단추 오른쪽 클릭 → "터미널" 또는 "Windows PowerShell") 아래 한 줄을 붙여 넣는다.
+PowerShell에서 실행하면 `%LOCALAPPDATA%\orchestrate-forme`에 설치된다. 설치기는 릴리스 정보의 Ed25519 서명과 ZIP의 SHA-256을 확인한다. 기존 Windows 공개판의 자료를 쓰려면 아래의 자료 이전 절차를 먼저 따른다.
 
 ```powershell
-irm https://raw.githubusercontent.com/choohui/forme/main/install.ps1 | iex
+$installer = Join-Path $env:TEMP ('orchestrate-forme-' + [guid]::NewGuid() + '.ps1')
+Invoke-WebRequest https://raw.githubusercontent.com/choohui/forme/main/install.ps1 -OutFile $installer -UseBasicParsing -ErrorAction Stop
+powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Dir "$env:LOCALAPPDATA\orchestrate-forme"
 ```
 
-이 한 줄이 하는 일: 최신 판의 zip을 받고 → SHA-256을 맞춰 보고 → `%LOCALAPPDATA%\orchestrate`에 풀고 → `setup.ps1`을 돌린다. 관리자 권한은 쓰지 않는다. 무엇을 실행하는지 먼저 보고 싶으면 [install.ps1](install.ps1)을 읽는다.
+설치가 끝나면 브라우저에 **처음 안내**가 열린다. 관리자 권한은 필요 없다. [Windows 설치기](install.ps1)
 
-스크립트를 바로 실행하고 싶지 않으면 손으로 한다.
+### 이전 Windows 자료 옮기기
 
-1. [Releases](https://github.com/choohui/forme/releases/latest)에서 `orchestrate-<판>.zip`과 `.sha256`을 받는다.
-2. `Get-FileHash -Algorithm SHA256 orchestrate-<판>.zip`의 값이 `.sha256` 파일과 같은지 본다.
-3. zip을 오래 둘 폴더에 풀고, 그 폴더에서 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`.
+`v20261121-71f675e`에서 자료를 옮길 수 있다. 구버전 앱의 녹음·채팅·변환을 마치고 앱을 종료한 뒤, 설치 폴더 전체를 별도 위치에 복사한다. 다른 곳에 둔 Javis 작업 폴더도 별도로 복사한다. 위 설치기 다운로드 명령을 실행한 뒤, 아래 예제의 사본 경로를 바꿔 실행한다. 새 설치 폴더는 비어 있어야 한다.
 
-설치가 끝나면 브라우저에 **처음 안내**가 열린다.
+```powershell
+$next = Join-Path $env:LOCALAPPDATA 'orchestrate-forme'
+powershell -NoProfile -ExecutionPolicy Bypass -File $installer -Dir $next -ExtractOnly
+Set-Location $next
+npm ci --omit=dev --prefix app
+node scripts/migrate-forme.mjs --from 'C:\백업\orchestrate'
+```
+
+별도로 복사한 Javis 작업 폴더가 있으면 이전 명령에 `--workspace 'C:\백업\Javis'`를 붙인다. 이전 명령이 끝나면 `data/import-reports/`의 대조표를 읽고 새 폴더에서 `powershell -NoProfile -ExecutionPolicy Bypass -File .\setup.ps1`을 실행한다. 새 앱에서 일정·할 일·가계부·Javis를 확인하고, 필요한 연결은 설정에서 다시 연결한다.
 
 ### macOS에서 설치
 
-터미널을 열고(Spotlight에서 "터미널") 아래 한 줄을 붙여 넣는다.
+macOS 13(Ventura) 이상에서는 `v20261121-71f675e`를 사용한다. 아래 명령은 그 판을 받는다. [macOS 공개판](https://github.com/choohui/forme/releases/tag/v20261121-71f675e)
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/choohui/forme/main/install.sh | bash
 ```
 
-같은 zip을 받아 SHA-256을 맞춰 보고 `~/Library/Application Support/orchestrate`에 푼 뒤 `setup.sh`를 돌린다. 관리자 권한은 쓰지 않는다. 먼저 읽어 보려면 [install.sh](install.sh). Node.js·uv가 없으면 Homebrew로 설치할지 묻는다(Homebrew가 없으면 https://brew.sh 에서 먼저 설치한다).
+ZIP의 SHA-256을 확인하고 `~/Library/Application Support/orchestrate`에 푼 뒤 `setup.sh`를 실행한다. Node.js와 uv가 없으면 Homebrew로 설치할지 묻는다. [Mac 설치기](install.sh) · [Homebrew](https://brew.sh/)
 
 Mac에서 다른 점:
 
 - 키는 macOS 키체인에 들어간다.
 - 자동 시작은 launchd(로그인할 때, 매일 06:30)다. 손으로는 `bash scripts/start.sh` · `bash scripts/stop.sh --javis`.
-- 업데이트는 같은 한 줄을 다시 돌린다. 지우기는 설치 폴더에서 `bash uninstall.sh`.
+- `v20261121-71f675e`를 이미 쓰는 경우 같은 명령은 설치된 판과 시작 명령을 표시한다. 지우려면 설치 폴더에서 `bash uninstall.sh`를 실행한다.
 - Word·PowerPoint 파일을 PDF로 바꾸는 변환은 Windows의 Office를 쓰므로 Mac에서는 빠진다(PDF로 올리면 된다).
 
 ## 처음 안내에서 고르는 것
@@ -89,17 +94,13 @@ Mac에서 다른 점:
 | 켜기 | 자동 시작을 등록했으면 저절로 켜진다. 손으로는 설치 폴더의 `scripts\start.ps1` |
 | 끄기 | `scripts\stop.ps1 -Javis` |
 
-## 업데이트
+## Windows 업데이트
 
-설치할 때와 같은 한 줄을 다시 돌린다. 새 판이 있으면 프로그램만 바꾸고 자료(`data\`, `apps\javis\workspace\`)는 그대로 둔다.
-
-```powershell
-irm https://raw.githubusercontent.com/choohui/forme/main/install.ps1 | iex
-```
+설치한 PC의 설정 › 상태에서 현재 판과 변경점을 확인한다. 새 판이 있으면 **업데이트**를 눌러 적용한다. 적용이 끝나면 설정에서 새 판이나 복구 결과를 확인할 수 있다. [Windows 공개판](https://github.com/choohui/forme/releases/latest)
 
 ## 지우기
 
-설치 폴더(`%LOCALAPPDATA%\orchestrate`)에서:
+Windows 설치 폴더(`%LOCALAPPDATA%\orchestrate-forme`)에서 다음을 실행한다.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
@@ -121,7 +122,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File .\uninstall.ps1
 - `apps\javis\workspace\`: 강의 · 논문 · 탐구 파일.
 - 키: Windows 자격 증명 관리자(이 Windows 사용자 계정으로 암호화). Mac은 로그인 키체인.
 
-이 저장소에는 빌드한 프로그램만 있다. 판마다 `orchestrate-<판>.zip`, 그 `.sha256`, `latest.json`(판과 해시)이 Releases에 올라온다.
+서명한 Windows 공개판은 `orchestrate-<판>.zip`, `.sha256`, `latest.json`, `latest.json.sig`를 함께 제공한다. [릴리스 파일](https://github.com/choohui/forme/releases)
 
 ## 라이선스
 
