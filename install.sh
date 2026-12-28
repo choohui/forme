@@ -4,20 +4,20 @@
 #
 #   curl -fsSL https://raw.githubusercontent.com/choohui/forme/main/install.sh | bash
 #
-# It reads latest.json of the newest release, downloads that zip, checks its SHA-256 against latest.json, unpacks it
+# It reads latest.json from the supported macOS release, downloads that zip, checks its SHA-256, unpacks it
 # into ~/Library/Application Support/orchestrate and runs its setup.sh. A folder that already holds an install is
 # updated with its own update.sh (data stays). Nothing needs administrator rights.
 #
 # With arguments: curl -fsSL .../install.sh | bash -s -- --dir ~/orchestrate
 #   --dir <folder>      where to install
-#   --source <where>    an https address or a local folder that holds latest.json and the zip (default: the newest release)
+#   --source <where>    an HTTPS address or local folder containing latest.json and the zip (default: v20261121-71f675e)
 #   --no-setup          unpack only; run setup.sh yourself
 #   anything else       handed to setup.sh / update.sh (e.g. --yes)
 set -u
 
 main() {
   local dir="$HOME/Library/Application Support/orchestrate"
-  local source='https://github.com/choohui/forme/releases/latest/download'
+  local source='https://github.com/choohui/forme/releases/download/v20261121-71f675e'
   local no_setup=0
   local setup_args=()
   while [ $# -gt 0 ]; do
@@ -45,7 +45,7 @@ main() {
 
   local work
   work="$(mktemp -d "${TMPDIR:-/tmp}/orchestrate-install.XXXXXX")"
-  trap 'rm -rf "$work"' EXIT
+  trap "rm -rf -- $(printf '%q' "$work")" EXIT
   fetch() { # name
     if [ "$remote" = 1 ]; then curl -fsSL --retry 3 -o "$work/$1" "$source/$1" || fail "could not download $1"
     else cp -f "$source/$1" "$work/$1" || fail "no $1 in $source"; fi
